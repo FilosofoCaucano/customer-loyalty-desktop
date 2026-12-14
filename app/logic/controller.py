@@ -171,9 +171,31 @@ class Controller:
         codigo_cliente = self.generar_id_cliente_fiel()
         self.db_manager.ejecutar_consulta(query, (nombre, codigo_cliente, canal_id, es_fiel))
         return self.db_manager.obtener_ultimo_id()
-    
-    
 
+    def agregar_cliente(self, datos):
+        """Agrega un cliente. Datos: (nombre, codigo_cliente)"""
+        query = "INSERT INTO clientes (nombre, codigo_cliente) VALUES (?, ?)"
+        self.db_manager.ejecutar_consulta(query, datos)
 
-    
+    def editar_cliente(self, cliente_id, datos):
+        """Actualiza un cliente. Datos: (nombre, codigo_cliente)"""
+        query = "UPDATE clientes SET nombre = ?, codigo_cliente = ? WHERE id = ?"
+        self.db_manager.ejecutar_consulta(query, (*datos, cliente_id))
 
+    def eliminar_cliente(self, cliente_id):
+        """Elimina un cliente. Sus consumos se conservan y salen como 'Sin Cliente'."""
+        self.db_manager.ejecutar_consulta("DELETE FROM clientes WHERE id = ?", (cliente_id,))
+
+    def agregar_canal(self, datos):
+        """Agrega un canal. Datos: (nombre, tipo, cuenta_bancaria)"""
+        query = "INSERT INTO canales (nombre, tipo, cuenta_bancaria) VALUES (?, ?, ?)"
+        self.db_manager.ejecutar_consulta(query, datos)
+
+    def editar_canal(self, canal_id, datos):
+        """Actualiza un canal. Datos: (nombre, tipo, cuenta_bancaria)"""
+        query = "UPDATE canales SET nombre = ?, tipo = ?, cuenta_bancaria = ? WHERE id = ?"
+        self.db_manager.ejecutar_consulta(query, (*datos, canal_id))
+
+    def eliminar_canal(self, canal_id):
+        """Elimina un canal. Sus consumos se conservan y salen como 'Sin Canal'."""
+        self.db_manager.ejecutar_consulta("DELETE FROM canales WHERE id = ?", (canal_id,))

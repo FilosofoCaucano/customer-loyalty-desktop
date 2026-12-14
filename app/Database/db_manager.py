@@ -56,16 +56,28 @@ class DBManager:
             "canal_id": "INTEGER"
         }
 
-        for columna, tipo in columnas_necesarias.items():
-            try:
-                self.cursor.execute(f"ALTER TABLE consumos ADD COLUMN {columna} {tipo}")
-            except sqlite3.OperationalError:
-                pass  # La columna ya existe, no hacer nada
+        self.agregar_columnas("consumos", columnas_necesarias)
+        self.agregar_columnas("clientes", {
+            "canal_id": "INTEGER",
+            "es_fiel": "INTEGER DEFAULT 0"
+        })
 
         self.conexion.commit()
 
 
 
+
+    def agregar_columnas(self, tabla, columnas):
+        """Agrega a la tabla las columnas que falten."""
+        for columna, tipo in columnas.items():
+            try:
+                self.cursor.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
+            except sqlite3.OperationalError:
+                pass  # La columna ya existe, no hacer nada
+
+    def obtener_ultimo_id(self):
+        """Devuelve el ID de la última fila insertada."""
+        return self.cursor.lastrowid
 
     def obtener_datos(self, query, parametros=None):
         """Ejecuta una consulta SELECT con parámetros opcionales y devuelve los resultados."""
