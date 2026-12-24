@@ -1,2 +1,2 @@
-PyQt5>=5.15
+PyQt5>=5.15,!=5.15.12  # 5.15.12 crashes as soon as the app opens
 openpyxl>=3.1
