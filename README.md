@@ -1,5 +1,7 @@
 # Customer Loyalty Desktop
 
+[![tests](https://github.com/FilosofoCaucano/customer-loyalty-desktop/actions/workflows/tests.yml/badge.svg)](https://github.com/FilosofoCaucano/customer-loyalty-desktop/actions/workflows/tests.yml)
+
 Desktop app for a vehicle service business to track loyal customers, their purchases and the referral channels that bring them in. Built with **Python**, **PyQt5** and **SQLite**, with Excel reports generated through **openpyxl**.
 
 ![Main menu](docs/main-menu.png)
