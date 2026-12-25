@@ -1,106 +1,55 @@
-from PyQt5.QtWidgets import (
-    QWidget, QVBoxLayout, QTableWidget, QTableWidgetItem, QPushButton, QFileDialog, QMessageBox, QLabel, QDateEdit
-)
-from PyQt5.QtCore import QDate
-from openpyxl import Workbook
-from datetime import datetime
+from PyQt5.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+
+from app.ui.components import Rango, Tabla, boton, confirmar, fecha_corta, pesos, rotulo
+
 
 class ConsultaConsumos(QWidget):
+    """Las facturas entre dos fechas."""
+
     def __init__(self, controller):
         super().__init__()
         self.controller = controller
-        self.setWindowTitle("Consulta de Consumos")
-        self.resize(600, 500)
+        self.rango = Rango()
+        self.tabla = Tabla([
+            ("Fecha", fecha_corta), ("Placa", None), ("Cliente", None), ("Canal", None), ("Propio", pesos),
+            ("Productos", pesos), ("Repuestos", pesos), ("Terceros", pesos), ("Total", pesos),
+        ], ancha=2)
+        self.resumen = rotulo("", "subtitulo")
+        self.btn_eliminar = boton("Eliminar factura", self.eliminar_consumo)
 
-        layout = QVBoxLayout()
+        pie = QHBoxLayout()
+        pie.addWidget(self.resumen, 1)
+        pie.addWidget(self.btn_eliminar)
+        pagina = QVBoxLayout(self)
+        pagina.setContentsMargins(32, 26, 32, 26)
+        pagina.setSpacing(16)
+        pagina.addWidget(rotulo("Consumos", "titulo"))
+        pagina.addWidget(self.rango)
+        pagina.addWidget(self.tabla, 1)
+        pagina.addLayout(pie)
 
-        # Campos de filtro por fechas
-        layout.addWidget(QLabel("Desde:"))
-        self.fecha_inicio = QDateEdit(QDate.currentDate())
-        self.fecha_inicio.setCalendarPopup(True)
-        layout.addWidget(self.fecha_inicio)
+        self.rango.cambio.connect(self.actualizar)
+        self.tabla.itemSelectionChanged.connect(lambda: self.btn_eliminar.setEnabled(self.tabla.elegida() is not None))
+        self.actualizar()
 
-        layout.addWidget(QLabel("Hasta:"))
-        self.fecha_fin = QDateEdit(QDate.currentDate())
-        self.fecha_fin.setCalendarPopup(True)
-        layout.addWidget(self.fecha_fin)
-
-        # Tabla de consumos
-        self.table = QTableWidget()
-        self.table.setColumnCount(8)
-        self.table.setHorizontalHeaderLabels([
-            "ID", "Placa", "Fecha Factura", "Servicio Propio", "Producto",
-            "Repuesto", "Servicio Terceros", "Total Factura"
+    def actualizar(self):
+        """Vuelve a leer las facturas del rango elegido."""
+        facturas = self.controller.obtener_informe(*self.rango.fechas())
+        self.tabla.llenar([
+            (identificador, fecha, placa, cliente, "—" if canal == "Sin Canal" else canal, *montos, total)
+            for identificador, placa, cliente, canal, *montos, total, _, fecha in facturas
         ])
-        layout.addWidget(self.table)
+        if facturas:
+            cuantas = "1 factura" if len(facturas) == 1 else f"{len(facturas)} facturas"
+            self.resumen.setText(f"{cuantas} · {pesos(sum(factura[8] for factura in facturas))}")
+        else:
+            self.resumen.setText("No hay facturas en esas fechas.")
+        self.btn_eliminar.setEnabled(False)
 
-        # Botones
-        btn_cargar = QPushButton("Cargar Consumos")
-        btn_cargar.clicked.connect(self.cargar_consumos)
-        layout.addWidget(btn_cargar)
-
-        btn_exportar = QPushButton("Exportar a Excel")
-        btn_exportar.clicked.connect(self.exportar_excel)
-        layout.addWidget(btn_exportar)
-
-        self.setLayout(layout)
-
-    def cargar_consumos(self):
-        """Carga los consumos desde la base de datos con filtro de fechas."""
-        try:
-            fecha_inicio = self.fecha_inicio.date().toString("yyyy-MM-dd")
-            fecha_fin = self.fecha_fin.date().toString("yyyy-MM-dd")
-
-            query = """
-            SELECT id, placa, fecha_factura, servicio_propios, producto, repuesto,
-                   serv_terceros, total_factura 
-            FROM consumos
-            WHERE fecha_factura BETWEEN ? AND ?
-            """
-            datos = self.controller.db_manager.obtener_datos(query, (fecha_inicio, fecha_fin))
-
-            if not datos:
-                QMessageBox.warning(self, "Sin Datos", "No hay registros en el rango de fechas seleccionado.")
-                return
-
-            # Actualizar la tabla con los datos
-            self.table.setRowCount(len(datos))
-            for row, consumo in enumerate(datos):
-                for col, valor in enumerate(consumo):
-                    self.table.setItem(row, col, QTableWidgetItem(str(valor)))
-
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Error al cargar los consumos: {e}")
-
-    def exportar_excel(self):
-        """Exporta los datos de la tabla a un archivo Excel con nombre dinámico."""
-        try:
-            fecha_actual = datetime.now().strftime("%Y%m%d_%H%M%S")
-            nombre_archivo = f"consumos_{fecha_actual}.xlsx"
-
-            file_path, _ = QFileDialog.getSaveFileName(self, "Guardar Informe", nombre_archivo, "Archivos Excel (*.xlsx)")
-            if not file_path:
-                return  # Usuario canceló
-
-            workbook = Workbook()
-            sheet = workbook.active
-            sheet.title = "Consumos"
-
-            # Encabezados
-            headers = [
-                "ID", "Placa", "Fecha Factura", "Servicio Propio", 
-                "Producto", "Repuesto", "Servicio Terceros", "Total Factura"
-            ]
-            sheet.append(headers)
-
-            # Datos
-            for row in range(self.table.rowCount()):
-                sheet.append([
-                    self.table.item(row, col).text() if self.table.item(row, col) else ""
-                    for col in range(8)
-                ])
-
-            workbook.save(file_path)
-            QMessageBox.information(self, "Éxito", f"Datos exportados a: {file_path}")
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"No se pudo exportar el archivo: {e}")
+    def eliminar_consumo(self):
+        """Elimina la factura elegida."""
+        fila = self.tabla.currentRow()
+        fecha, placa, total = (self.tabla.item(fila, columna).text() for columna in (0, 1, 8))
+        if confirmar(self, f"¿Eliminar la factura de {placa}?", f"Es del {fecha}, por {total}. El cliente pierde ese sello.", "Eliminar"):
+            self.controller.eliminar_consumo(self.tabla.elegida())
+            self.actualizar()

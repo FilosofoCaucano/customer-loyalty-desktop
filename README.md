@@ -4,53 +4,58 @@
 
 [![tests](https://github.com/FilosofoCaucano/customer-loyalty-desktop/actions/workflows/tests.yml/badge.svg)](https://github.com/FilosofoCaucano/customer-loyalty-desktop/actions/workflows/tests.yml)
 
-Desktop app for a vehicle service business to track loyal customers, their purchases and the referral channels that bring them in. Built with **Python**, **PyQt5** and **SQLite**, with Excel reports generated through **openpyxl**.
+A desktop app for a vehicle workshop. Type a licence plate and the customer's loyalty card appears: one stamp per visit, and 10% off every invoice once the card is full.
 
-![Main menu](docs/main-menu.png)
+**[Download for Windows](https://github.com/FilosofoCaucano/customer-loyalty-desktop/releases/latest/download/ClientesFieles.exe)**. It needs no installation. Choose *Ver con datos de ejemplo* to look around with made-up data. The app is in Spanish.
 
-![Purchases filtered by date, with fictional data](docs/purchases.png)
+![Registering an invoice: the loyalty card is full, so the total has a 10% discount](docs/register.png)
 
-## Features
+![The customers, with their cards and what they have spent](docs/customers.png)
 
-- **Customers**: create, edit and delete customers. Loyal customers get an auto-generated code (`B####`).
-- **Purchases**: record each invoice by plate and date, split into own services, products, spare parts and third-party services.
-- **Automatic discount**: after 5 recorded visits, a customer gets 10% off the invoice total.
-- **Referral channels**: manage the channels (e.g. parking lots) that refer customers, with a 10% commission per referred invoice.
-- **Reports**: query purchases by date range and export them, along with commission reports, to Excel.
+![A report with the sales, the discounts and the commission of each referral channel](docs/reports.png)
 
-## Project structure
+## What it does
+
+- **Invoices:** the plate brings back its customer and the visits so far. A new plate creates a customer with a unique code. The discount is applied before saving, so it can be told at the counter.
+- **Customers:** search them, see their stamps, last visit and total, and edit or delete them.
+- **Referral channels:** a neighbouring car park or petrol station that sends customers earns a 10% commission on their invoices.
+- **Reports:** sales, discounts and commissions between two dates, saved as an Excel workbook with real numbers, dates and totals.
+
+## How it is built
+
+Python, PyQt5, SQLite and openpyxl.
 
 ```
 app/
-├── main.py            # Entry point
-├── Database/          # SQLite connection and schema (db_manager.py)
-├── logic/             # Controller: business rules, discounts, commissions, reports
-└── ui/                # PyQt5 windows and dialogs
-Test/                  # Database and UI tests
-app_database.db        # Sample database with test data
+├── main.py      # entry point
+├── Database/    # the SQLite file; upgrades the tables of older versions
+├── logic/       # the rules, the Excel report and the sample data
+├── recursos/    # fonts, icon and mountains
+└── ui/          # one window with five pages, and the widgets they share
+Test/            # rules, report and every page
 ```
 
-## Getting started
+## Running it from the code
 
-Requires Python 3.10+.
+With Python 3.10 or later:
 
 ```bash
 git clone https://github.com/FilosofoCaucano/customer-loyalty-desktop.git
 cd customer-loyalty-desktop
 pip install -r requirements.txt
-python -m app.main
+python -m app.main --demo
 ```
 
-The app opens `app_database.db` in the folder it runs from, and creates the tables if they do not exist.
-
-## Tests
+Without `--demo`, it keeps its data in `app_database.db`, in the folder it runs from. The Windows download keeps it in `%LOCALAPPDATA%\ClientesFieles`.
 
 ```bash
-python -m unittest discover -s Test -t .
+python -m unittest Test.test_database Test.test_ui
 ```
 
-They use a temporary database, so `app_database.db` is not modified.
+## En español
 
-## Tech stack
+Aplicación de escritorio para un taller de vehículos: escribes la placa y aparece la tarjeta del cliente, con un sello por visita y 10 % de descuento al llenarla. También lleva las comisiones de quienes recomiendan clientes y guarda informes en Excel.
 
-Python · PyQt5 · SQLite · openpyxl
+## Credits
+
+Fonts: [Rubik](https://github.com/googlefonts/rubik) and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), under the SIL Open Font License. The code is under the [MIT licence](LICENSE).

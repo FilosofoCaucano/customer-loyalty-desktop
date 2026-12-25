@@ -1,104 +1,81 @@
-from openpyxl import Workbook
-from openpyxl.styles import Font, Alignment, PatternFill
-from openpyxl.utils import get_column_letter
-from PyQt5.QtWidgets import (
-    QWidget, QVBoxLayout, QLabel, QPushButton, QMessageBox, QFileDialog, QDateEdit
-)
-from PyQt5.QtCore import QDate
-from datetime import datetime
+from PyQt5.QtWidgets import QFileDialog, QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
+
+from app.logic.reports import guardar_informe
+from app.ui.components import Barras, Rango, boton, pesos, rotulo
+
 
 class GenerarInformes(QWidget):
+    """Las cifras de un periodo y su informe en Excel."""
+
     def __init__(self, controller):
         super().__init__()
         self.controller = controller
-        self.setWindowTitle("Generar Informes")
-        self.resize(400, 250)
+        self.rango = Rango()
+        self.cifras = {nombre: rotulo("", "cifra") for nombre in ("Vendido", "Facturas", "Descuentos", "Comisiones")}
+        self.barras = Barras()
+        self.sin_comisiones = rotulo("Ninguna factura de estas fechas llegó por un canal.", "nota")
+        self.btn_guardar = boton("Guardar en Excel", self.generar_informe, "principal")
+        self.aviso = rotulo("", "aviso")
+        self.aviso.setWordWrap(True)
+        self.aviso.hide()
 
-        # Layout principal
-        layout = QVBoxLayout()
+        cifras = QGridLayout()
+        cifras.setVerticalSpacing(0)
+        for columna, (nombre, campo) in enumerate(self.cifras.items()):
+            cifras.addWidget(rotulo(nombre), 0, columna)
+            cifras.addWidget(campo, 1, columna)
+            cifras.setColumnStretch(columna, 1)
+        pie = QHBoxLayout()
+        pie.addWidget(rotulo("El archivo lleva tres hojas: consumos, comisiones y clientes.", "nota"), 1)
+        pie.addWidget(self.btn_guardar)
+        pagina = QVBoxLayout(self)
+        pagina.setContentsMargins(32, 26, 32, 26)
+        pagina.setSpacing(16)
+        pagina.addWidget(rotulo("Informes", "titulo"))
+        pagina.addWidget(self.rango)
+        pagina.addSpacing(8)
+        pagina.addLayout(cifras)
+        pagina.addSpacing(14)
+        pagina.addWidget(rotulo("Comisión de cada canal", "subtitulo"))
+        pagina.addWidget(self.barras)
+        pagina.addWidget(self.sin_comisiones)
+        pagina.addStretch()
+        pagina.addWidget(self.aviso)
+        pagina.addLayout(pie)
 
-        # Etiqueta de título
-        title_label = QLabel("Generación de Informes")
-        title_label.setStyleSheet("font-size: 16px; font-weight: bold;")
-        layout.addWidget(title_label)
+        self.rango.cambio.connect(self.actualizar)
+        self.actualizar()
 
-        # Filtros de fechas
-        layout.addWidget(QLabel("Rango de Fechas:"))
-        layout.addWidget(QLabel("Desde:"))
-        self.fecha_inicio = QDateEdit(QDate.currentDate())
-        self.fecha_inicio.setCalendarPopup(True)
-        layout.addWidget(self.fecha_inicio)
-
-        layout.addWidget(QLabel("Hasta:"))
-        self.fecha_fin = QDateEdit(QDate.currentDate())
-        self.fecha_fin.setCalendarPopup(True)
-        layout.addWidget(self.fecha_fin)
-
-        # Botón para generar informe
-        btn_generar = QPushButton("Generar Informe en Excel")
-        btn_generar.clicked.connect(self.generar_informe)
-        layout.addWidget(btn_generar)
-
-        self.setLayout(layout)
+    def actualizar(self):
+        """Vuelve a calcular las cifras del rango elegido."""
+        fechas = self.rango.fechas()
+        facturas = self.controller.obtener_informe(*fechas)
+        vendido = sum(factura[8] for factura in facturas)
+        antes = sum(monto or 0 for factura in facturas for monto in factura[4:8])
+        canales = [canal for canal in self.controller.resumen_canales(*fechas) if canal[5]]
+        for nombre, texto in (
+            ("Vendido", pesos(vendido)), ("Facturas", str(len(facturas))),
+            ("Descuentos", pesos(antes - vendido)), ("Comisiones", pesos(sum(canal[5] for canal in canales))),
+        ):
+            self.cifras[nombre].setText(texto)
+        self.barras.mostrar([(canal[1], canal[5], pesos(canal[5])) for canal in canales])
+        self.barras.setVisible(bool(canales))
+        self.sin_comisiones.setVisible(not canales)
+        self.btn_guardar.setEnabled(bool(facturas))
+        self.aviso.hide()
 
     def generar_informe(self):
-        """Genera un informe en formato Excel válido."""
-        fecha_actual = datetime.now().strftime("%Y%m%d_%H%M%S")
-        nombre_defecto = f"informe_{fecha_actual}.xlsx"
-
-        # Seleccionar dónde guardar el archivo
-        file_path, _ = QFileDialog.getSaveFileName(self, "Guardar Informe", nombre_defecto, "Archivos Excel (*.xlsx)")
-        if not file_path:
+        """Guarda el informe donde se elija."""
+        desde, hasta = self.rango.fechas()
+        ruta, _ = QFileDialog.getSaveFileName(self, "Guardar informe", f"informe_{desde}_{hasta}.xlsx", "Excel (*.xlsx)")
+        if not ruta:
             return
-
+        if not ruta.endswith(".xlsx"):
+            ruta += ".xlsx"
         try:
-            workbook = Workbook()
-            sheet = workbook.active
-            sheet.title = "Informe de Consumos"
-
-            # Encabezados del informe
-            columnas = [
-                "ID", "Placa", "Cliente", "Canal", "Servicio Propio", "Producto",
-                "Repuesto", "Servicio de Terceros", "Total Factura", "Comisión Canal", "Fecha de Factura"
-            ]
-            sheet.append(columnas)
-
-            # Obtener las fechas seleccionadas
-            fecha_inicio = self.fecha_inicio.date().toString("yyyy-MM-dd")
-            fecha_fin = self.fecha_fin.date().toString("yyyy-MM-dd")
-
-            # Obtener datos desde el controlador
-            datos = self.controller.obtener_informe(fecha_inicio, fecha_fin)
-
-            # Validar si hay datos
-            if not datos:
-                QMessageBox.warning(self, "Sin Datos", "No hay registros para el rango de fechas seleccionado.")
-                return
-
-            # Insertar datos en el archivo Excel
-            for row in datos:
-                sheet.append(row)
-
-            # Aplicar formato al archivo Excel
-            aplicar_formato_excel(sheet)
-
-            # Asegurarse de que la extensión sea .xlsx
-            if not file_path.endswith(".xlsx"):
-                file_path += ".xlsx"
-
-            workbook.save(file_path)
-            QMessageBox.information(self, "Éxito", f"Informe guardado en:\n{file_path}")
-
-        except Exception as e:
-            QMessageBox.critical(self, "Error", f"Error al generar el informe: {e}")
-
-# Función para aplicar formato al archivo Excel
-def aplicar_formato_excel(sheet):
-    """Aplica formato básico al archivo Excel."""
-    for col in range(1, sheet.max_column + 1):
-        letra_col = get_column_letter(col)
-        sheet.column_dimensions[letra_col].width = 15  # Ancho de columnas
-        cell = sheet[f"{letra_col}1"]
-        cell.font = Font(bold=True)
-        cell.alignment = Alignment(horizontal="center")
-        cell.fill = PatternFill(start_color="FFFF00", end_color="FFFF00", fill_type="solid")
+            guardar_informe(ruta, self.controller, desde, hasta)
+        except PermissionError:
+            self.aviso.setText("No se pudo guardar: ese archivo está abierto en Excel. Ciérralo y prueba otra vez.")
+        else:
+            self.aviso.setText(f"Informe guardado en {ruta}")
+        self.aviso.show()

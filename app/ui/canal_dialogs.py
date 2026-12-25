@@ -1,74 +1,58 @@
-from PyQt5.QtWidgets import QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout
+from PyQt5.QtWidgets import QDialog, QHBoxLayout, QLineEdit, QVBoxLayout
 
-# Diálogo para gestionar Canales
-class CanalDialog(QDialog):
-    def __init__(self, datos=None):
-        super().__init__()
-        self.setWindowTitle("Agregar Canal" if not datos else "Editar Canal")
-        self.resize(300, 200)
-
-        layout = QVBoxLayout()
-
-        # Campos del formulario
-        self.nombre_input = QLineEdit(datos[0] if datos else "")
-        self.tipo_input = QLineEdit(datos[1] if datos else "")
-        self.cuenta_input = QLineEdit(datos[2] if datos else "")
-
-        layout.addWidget(QLabel("Nombre del Canal:"))
-        layout.addWidget(self.nombre_input)
-        layout.addWidget(QLabel("Tipo del Canal:"))
-        layout.addWidget(self.tipo_input)
-        layout.addWidget(QLabel("Cuenta Bancaria:"))
-        layout.addWidget(self.cuenta_input)
-
-        # Botones
-        button_layout = QHBoxLayout()
-        btn_guardar = QPushButton("Guardar")
-        btn_cancelar = QPushButton("Cancelar")
-        button_layout.addWidget(btn_guardar)
-        button_layout.addWidget(btn_cancelar)
-
-        btn_guardar.clicked.connect(self.accept)
-        btn_cancelar.clicked.connect(self.reject)
-
-        layout.addLayout(button_layout)
-        self.setLayout(layout)
-
-    def obtener_datos(self):
-        """Devuelve los datos ingresados en el formulario."""
-        return self.nombre_input.text(), self.tipo_input.text(), self.cuenta_input.text()
+from app.ui.components import boton, rotulo
 
 
-# Diálogo para gestionar Clientes
-class ClienteDialog(QDialog):
-    def __init__(self, datos=None):
-        super().__init__()
-        self.setWindowTitle("Agregar Cliente" if not datos else "Editar Cliente")
-        self.resize(300, 200)
+class Formulario(QDialog):
+    """Un formulario corto. Los campos son (nombre, si es obligatorio, ayuda)."""
 
-        layout = QVBoxLayout()
+    titulo, campos = "", ()
 
-        self.nombre_input = QLineEdit(datos[0] if datos else "")
-        self.codigo_input = QLineEdit(datos[1] if datos else "")
+    def __init__(self, ventana=None, datos=None):
+        super().__init__(ventana)
+        self.setWindowTitle(f"{'Editar' if datos else 'Agregar'} {self.titulo}")
+        self.setMinimumWidth(400)
+        self.entradas = []
+        pagina = QVBoxLayout(self)
+        pagina.setContentsMargins(24, 22, 24, 20)
+        for numero, (nombre, _, ayuda) in enumerate(self.campos):
+            entrada = QLineEdit(datos[numero] if datos else "", placeholderText=ayuda)
+            pagina.addWidget(rotulo(nombre))
+            pagina.addWidget(entrada)
+            pagina.addSpacing(8)
+            self.entradas.append(entrada)
+        self.falta = rotulo("", "error")
+        self.falta.hide()
+        pagina.addWidget(self.falta)
+        botones = QHBoxLayout()
+        botones.addStretch()
+        cancelar = boton("Cancelar", self.reject)
+        cancelar.setAutoDefault(False)
+        guardar = boton("Guardar", self.guardar, "principal")
+        guardar.setDefault(True)
+        botones.addWidget(cancelar)
+        botones.addWidget(guardar)
+        pagina.addLayout(botones)
 
-        layout.addWidget(QLabel("Nombre del Cliente:"))
-        layout.addWidget(self.nombre_input)
-        layout.addWidget(QLabel("Código de Cliente:"))
-        layout.addWidget(self.codigo_input)
-
-        button_layout = QHBoxLayout()
-        btn_guardar = QPushButton("Guardar")
-        btn_cancelar = QPushButton("Cancelar")
-
-        btn_guardar.clicked.connect(self.accept)
-        btn_cancelar.clicked.connect(self.reject)
-
-        button_layout.addWidget(btn_guardar)
-        button_layout.addWidget(btn_cancelar)
-
-        layout.addLayout(button_layout)
-        self.setLayout(layout)
+    def guardar(self):
+        for (nombre, obligatorio, _), entrada in zip(self.campos, self.entradas):
+            if obligatorio and not entrada.text().strip():
+                self.falta.setText(f"Falta: {nombre.lower()}.")
+                self.falta.show()
+                entrada.setFocus()
+                return
+        self.accept()
 
     def obtener_datos(self):
         """Devuelve los datos ingresados en el formulario."""
-        return self.nombre_input.text(), self.codigo_input.text()
+        return tuple(entrada.text().strip() for entrada in self.entradas)
+
+
+class CanalDialog(Formulario):
+    titulo = "canal"
+    campos = (("Nombre", True, "Parqueadero Central"), ("Tipo", False, "Parqueadero, lavadero…"), ("Cuenta bancaria", False, "Para pagarle la comisión"))
+
+
+class ClienteDialog(Formulario):
+    titulo = "cliente"
+    campos = (("Nombre", True, ""), ("Código", False, "Vacío para asignar uno"))
