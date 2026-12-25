@@ -8,15 +8,15 @@ from PyQt5.QtWidgets import (
     QSizePolicy, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QWidget,
 )
 
+from app import idiomas
+from app.idiomas import miles, t
 from app.logic.controller import VISITAS_POR_TARJETA
 from app.ui import styles
-
-MESES = "ene feb mar abr may jun jul ago sep oct nov dic".split()
 
 
 def pesos(valor):
     """50000 -> $ 50.000"""
-    return "$ " + f"{round(valor or 0):,}".replace(",", ".")
+    return f"$ {miles(valor)}"
 
 
 def fecha_corta(texto):
@@ -24,7 +24,7 @@ def fecha_corta(texto):
     if not texto:
         return "—"
     fecha = date.fromisoformat(texto)
-    corta = f"{fecha.day} {MESES[fecha.month - 1]}"
+    corta = f"{fecha.day} {idiomas.MESES[idiomas.actual][fecha.month - 1]}"
     return corta if fecha.year == date.today().year else f"{corta} {fecha.year}"
 
 
@@ -49,7 +49,7 @@ def confirmar(ventana, pregunta, detalle, accion):
     mensaje.setText(pregunta)
     mensaje.setInformativeText(detalle)
     si = mensaje.addButton(accion, QMessageBox.DestructiveRole)
-    mensaje.setDefaultButton(mensaje.addButton("Cancelar", QMessageBox.RejectRole))
+    mensaje.setDefaultButton(mensaje.addButton(t("Cancelar"), QMessageBox.RejectRole))
     mensaje.exec_()
     return mensaje.clickedButton() is si
 
@@ -66,11 +66,11 @@ class CampoDinero(QLineEdit):
     def _formatear(self, texto):
         cifras = "".join(c for c in texto if c.isdigit())[:12]
         desde_el_final = len(texto) - self.cursorPosition()
-        self.setText(f"{int(cifras):,}".replace(",", ".") if cifras else "")
+        self.setText(miles(int(cifras)) if cifras else "")
         self.setCursorPosition(max(0, len(self.text()) - desde_el_final))
 
     def valor(self):
-        return float(self.text().replace(".", "") or 0)
+        return float("".join(c for c in self.text() if c.isdigit()) or 0)
 
 
 class Rango(QWidget):
@@ -88,7 +88,7 @@ class Rango(QWidget):
             campo.setDisplayFormat("d MMM yyyy")
             campo.setMinimumWidth(150)
             campo.dateChanged.connect(lambda: self.cambio.emit())
-            fila.addWidget(rotulo(texto))
+            fila.addWidget(rotulo(t(texto)))
             fila.addWidget(campo)
             fila.addSpacing(8)
         hoy = QDate.currentDate()
@@ -98,7 +98,7 @@ class Rango(QWidget):
             ("Últimos 30 días", hoy.addDays(-30)),
             ("Este año", QDate(hoy.year(), 1, 1)),
         ):
-            fila.addWidget(boton(texto, lambda inicio=inicio: self.poner(inicio), "atajo"))
+            fila.addWidget(boton(t(texto), lambda inicio=inicio: self.poner(inicio), "atajo"))
         fila.addStretch()
 
     def poner(self, inicio):
@@ -130,7 +130,7 @@ class Tabla(QTableWidget):
     def __init__(self, columnas, ancha=0):
         super().__init__(0, len(columnas))
         self.formatos = [formato for _, formato in columnas]
-        self.setHorizontalHeaderLabels([titulo for titulo, _ in columnas])
+        self.setHorizontalHeaderLabels([t(titulo) for titulo, _ in columnas])
         self.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
@@ -217,20 +217,22 @@ class Tarjeta(QWidget):
 
     def mostrar(self, nombre, visitas, codigo=""):
         self.nombre, self.visitas, self.codigo = nombre, visitas, codigo
-        self.setAccessibleName(f"{nombre or 'Tarjeta'}: {self.mensaje()}")
+        self.setAccessibleName(f"{nombre or t('Tarjeta')}: {self.mensaje()}")
         self.update()
 
     def mensaje(self):
         faltan = VISITAS_POR_TARJETA - self.visitas
         if not self.nombre:
-            return "Escribe la placa para ver su tarjeta."
+            return t("Escribe la placa para ver su tarjeta.")
         if faltan <= 0:
-            return "Tarjeta llena: esta factura tiene 10 % menos."
+            return t("Tarjeta llena: esta factura tiene 10 % menos.")
         if faltan == 1:
-            return "Hoy llena la tarjeta. Desde la próxima, 10 % menos."
+            return t("Hoy llena la tarjeta. Desde la próxima, 10 % menos.")
         if self.visitas == 0:
-            return f"Primera visita. En {faltan} visitas llena la tarjeta."
-        return f"Lleva {self.visitas} {'visita' if self.visitas == 1 else 'visitas'}. Le faltan {faltan} para llenarla."
+            return t("Primera visita. En {n} visitas llena la tarjeta.", n=faltan)
+        if self.visitas == 1:
+            return t("Lleva 1 visita. Le faltan {n} para llenarla.", n=faltan)
+        return t("Lleva {v} visitas. Le faltan {n} para llenarla.", v=self.visitas, n=faltan)
 
     def paintEvent(self, _):
         pintor = QPainter(self)
@@ -250,7 +252,7 @@ class Tarjeta(QWidget):
         letra = styles.letra(styles.TITULOS, 21)
         pintor.setFont(letra)
         espacio = ancho - 48 - (70 if self.codigo else 0)
-        nombre = QFontMetrics(letra).elidedText(self.nombre or "Tarjeta de visitas", Qt.ElideRight, espacio)
+        nombre = QFontMetrics(letra).elidedText(self.nombre or t("Tarjeta de visitas"), Qt.ElideRight, espacio)
         pintor.drawText(QRectF(24, 0, espacio, banda), Qt.AlignVCenter, nombre)
         pintor.setFont(styles.letra(styles.TEXTOS, 15))
         pintor.drawText(QRectF(24, 0, ancho - 48, banda), Qt.AlignVCenter | Qt.AlignRight, self.codigo)

@@ -1,5 +1,6 @@
 from PyQt5.QtWidgets import QFileDialog, QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 
+from app.idiomas import t
 from app.logic.reports import guardar_informe
 from app.ui.components import Barras, Rango, boton, pesos, rotulo
 
@@ -13,8 +14,8 @@ class GenerarInformes(QWidget):
         self.rango = Rango()
         self.cifras = {nombre: rotulo("", "cifra") for nombre in ("Vendido", "Facturas", "Descuentos", "Comisiones")}
         self.barras = Barras()
-        self.sin_comisiones = rotulo("Ninguna factura de estas fechas llegó por un canal.", "nota")
-        self.btn_guardar = boton("Guardar en Excel", self.generar_informe, "principal")
+        self.sin_comisiones = rotulo(t("Ninguna factura de estas fechas llegó por un canal."), "nota")
+        self.btn_guardar = boton(t("Guardar en Excel"), self.generar_informe, "principal")
         self.aviso = rotulo("", "aviso")
         self.aviso.setWordWrap(True)
         self.aviso.hide()
@@ -22,21 +23,21 @@ class GenerarInformes(QWidget):
         cifras = QGridLayout()
         cifras.setVerticalSpacing(0)
         for columna, (nombre, campo) in enumerate(self.cifras.items()):
-            cifras.addWidget(rotulo(nombre), 0, columna)
+            cifras.addWidget(rotulo(t(nombre)), 0, columna)
             cifras.addWidget(campo, 1, columna)
             cifras.setColumnStretch(columna, 1)
         pie = QHBoxLayout()
-        pie.addWidget(rotulo("El archivo lleva tres hojas: consumos, comisiones y clientes.", "nota"), 1)
+        pie.addWidget(rotulo(t("El archivo lleva tres hojas: consumos, comisiones y clientes."), "nota"), 1)
         pie.addWidget(self.btn_guardar)
         pagina = QVBoxLayout(self)
         pagina.setContentsMargins(32, 26, 32, 26)
         pagina.setSpacing(16)
-        pagina.addWidget(rotulo("Informes", "titulo"))
+        pagina.addWidget(rotulo(t("Informes"), "titulo"))
         pagina.addWidget(self.rango)
         pagina.addSpacing(8)
         pagina.addLayout(cifras)
         pagina.addSpacing(14)
-        pagina.addWidget(rotulo("Comisión de cada canal", "subtitulo"))
+        pagina.addWidget(rotulo(t("Comisión de cada canal"), "subtitulo"))
         pagina.addWidget(self.barras)
         pagina.addWidget(self.sin_comisiones)
         pagina.addStretch()
@@ -67,7 +68,7 @@ class GenerarInformes(QWidget):
     def generar_informe(self):
         """Guarda el informe donde se elija."""
         desde, hasta = self.rango.fechas()
-        ruta, _ = QFileDialog.getSaveFileName(self, "Guardar informe", f"informe_{desde}_{hasta}.xlsx", "Excel (*.xlsx)")
+        ruta, _ = QFileDialog.getSaveFileName(self, t("Guardar informe"), t("informe_{desde}_{hasta}.xlsx", desde=desde, hasta=hasta), "Excel (*.xlsx)")
         if not ruta:
             return
         if not ruta.endswith(".xlsx"):
@@ -75,7 +76,7 @@ class GenerarInformes(QWidget):
         try:
             guardar_informe(ruta, self.controller, desde, hasta)
         except PermissionError:
-            self.aviso.setText("No se pudo guardar: ese archivo está abierto en Excel. Ciérralo y prueba otra vez.")
+            self.aviso.setText(t("No se pudo guardar: ese archivo está abierto en Excel. Ciérralo y prueba otra vez."))
         else:
-            self.aviso.setText(f"Informe guardado en {ruta}")
+            self.aviso.setText(t("Informe guardado en {ruta}", ruta=ruta))
         self.aviso.show()

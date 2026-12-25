@@ -1,6 +1,7 @@
 from PyQt5.QtCore import QDate, Qt, pyqtSignal
 from PyQt5.QtWidgets import QComboBox, QDateEdit, QGridLayout, QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
 
+from app.idiomas import t
 from app.ui.components import CampoDinero, Tarjeta, boton, pesos, rotulo
 
 
@@ -28,14 +29,14 @@ class RegistroConsumos(QWidget):
         formulario.setHorizontalSpacing(18)
         formulario.setVerticalSpacing(6)
         for columna, (texto, campo) in enumerate((("Placa", self.placa_input), ("Fecha de la factura", self.fecha_input))):
-            formulario.addWidget(rotulo(texto), 0, columna)
+            formulario.addWidget(rotulo(t(texto)), 0, columna)
             formulario.addWidget(campo, 1, columna)
         for columna, (texto, campo) in enumerate((("Cliente", self.cliente_input), ("Canal que lo trajo", self.canal_input))):
-            formulario.addWidget(rotulo(texto), 3, columna)
+            formulario.addWidget(rotulo(t(texto)), 3, columna)
             formulario.addWidget(campo, 4, columna)
         for numero, (texto, campo) in enumerate(self.montos.items()):
             fila, columna = 6 + numero // 2 * 3, numero % 2
-            formulario.addWidget(rotulo(texto), fila, columna)
+            formulario.addWidget(rotulo(t(texto)), fila, columna)
             formulario.addWidget(campo, fila + 1, columna)
         for fila in (2, 5, 8):
             formulario.setRowMinimumHeight(fila, 12)
@@ -47,9 +48,9 @@ class RegistroConsumos(QWidget):
         cuenta = QGridLayout()
         cuenta.setVerticalSpacing(4)
         for fila, (texto, campo) in enumerate((("Subtotal", self.subtotal), ("Descuento", self.descuento), ("Total", self.total))):
-            cuenta.addWidget(rotulo(texto, "subtitulo" if campo is self.total else None), fila, 0)
+            cuenta.addWidget(rotulo(t(texto), "subtitulo" if campo is self.total else None), fila, 0)
             cuenta.addWidget(campo, fila, 1, Qt.AlignRight)
-        self.btn_guardar = boton("Guardar factura", self.guardar_consumo, "principal")
+        self.btn_guardar = boton(t("Guardar factura"), self.guardar_consumo, "principal")
 
         derecha = QVBoxLayout()
         derecha.addWidget(self.tarjeta)
@@ -72,7 +73,7 @@ class RegistroConsumos(QWidget):
         pagina = QVBoxLayout(self)
         pagina.setContentsMargins(32, 26, 32, 26)
         pagina.setSpacing(18)
-        pagina.addWidget(rotulo("Registrar una factura", "titulo"))
+        pagina.addWidget(rotulo(t("Registrar una factura"), "titulo"))
         pagina.addLayout(columnas)
 
         self.placa_input.textEdited.connect(self._escribir_placa)
@@ -85,8 +86,8 @@ class RegistroConsumos(QWidget):
     def actualizar(self):
         """Vuelve a leer los clientes y los canales, sin borrar lo que se está escribiendo."""
         for lista, primero, filas in (
-            (self.cliente_input, "El dueño de la placa", self.controller.obtener_clientes()),
-            (self.canal_input, "Ninguno, llegó solo", self.controller.obtener_canales()),
+            (self.cliente_input, t("El dueño de la placa"), self.controller.obtener_clientes()),
+            (self.canal_input, t("Ninguno, llegó solo"), self.controller.obtener_canales()),
         ):
             elegido = lista.currentData()
             lista.blockSignals(True)
@@ -132,11 +133,11 @@ class RegistroConsumos(QWidget):
         placa = self.placa_input.text()
         montos = [campo.valor() for campo in self.montos.values()]
         if not placa:
-            self._avisar("Falta la placa del vehículo.", "error")
+            self._avisar(t("Falta la placa del vehículo."), "error")
             self.placa_input.setFocus()
             return
         if not sum(montos):
-            self._avisar("La factura está en cero: escribe al menos un valor.", "error")
+            self._avisar(t("La factura está en cero: escribe al menos un valor."), "error")
             next(iter(self.montos.values())).setFocus()
             return
 
@@ -144,8 +145,8 @@ class RegistroConsumos(QWidget):
         total = self.controller.registrar_consumo((
             cliente_id, placa, self.fecha_input.date().toString(Qt.ISODate), *montos, sum(montos), self.canal_input.currentData(),
         ))
-        con_descuento = ", con su 10 % de descuento" if total < sum(montos) else ""
-        self._avisar(f"Factura de {placa} guardada: {pesos(total)}{con_descuento}.", "aviso")
+        guardada = t("Factura de {placa} guardada: {total}, con su 10 % de descuento." if total < sum(montos) else "Factura de {placa} guardada: {total}.", placa=placa, total=pesos(total))
+        self._avisar(guardada, "aviso")
 
         for campo in (self.placa_input, *self.montos.values()):
             campo.clear()

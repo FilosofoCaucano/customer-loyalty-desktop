@@ -1,5 +1,6 @@
 from PyQt5.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
+from app.idiomas import t
 from app.ui.canal_dialogs import CanalDialog
 from app.ui.components import Tabla, boton, confirmar, pesos, rotulo
 
@@ -11,13 +12,13 @@ class GestionCanales(QWidget):
         super().__init__()
         self.controller = controller
         self.tabla = Tabla([("Canal", None), ("Tipo", None), ("Cuenta bancaria", None), ("Facturas", int), ("Comisión", pesos)])
-        self.btn_editar = boton("Editar", self.editar_canal)
-        self.btn_eliminar = boton("Eliminar", self.eliminar_canal)
+        self.btn_editar = boton(t("Editar"), self.editar_canal)
+        self.btn_eliminar = boton(t("Eliminar"), self.eliminar_canal)
         self.resumen = rotulo("", "nota")
 
         arriba = QHBoxLayout()
-        arriba.addWidget(rotulo("Canales", "titulo"), 1)
-        arriba.addWidget(boton("Agregar canal", self.agregar_canal, "principal"))
+        arriba.addWidget(rotulo(t("Canales"), "titulo"), 1)
+        arriba.addWidget(boton(t("Agregar canal"), self.agregar_canal, "principal"))
         pie = QHBoxLayout()
         pie.addWidget(self.resumen, 1)
         pie.addWidget(self.btn_editar)
@@ -41,7 +42,7 @@ class GestionCanales(QWidget):
         """Vuelve a leer los canales."""
         canales = self.controller.resumen_canales()
         self.tabla.llenar(canales)
-        self.resumen.setText("Cada canal gana el 10 % de las facturas que trae." if canales else "Un canal es quien te recomienda, como un parqueadero vecino. Agrega el primero.")
+        self.resumen.setText(t("Cada canal gana el 10 % de las facturas que trae.") if canales else t("Un canal es quien te recomienda, como un parqueadero vecino. Agrega el primero."))
         self._activar_botones()
 
     def agregar_canal(self):
@@ -62,6 +63,6 @@ class GestionCanales(QWidget):
     def eliminar_canal(self):
         """Elimina el canal elegido."""
         nombre = self.tabla.item(self.tabla.currentRow(), 0).text()
-        if confirmar(self, f"¿Eliminar {nombre}?", "Las facturas que trajo se conservan, pero ya no suman comisión.", "Eliminar"):
+        if confirmar(self, t("¿Eliminar {nombre}?", nombre=nombre), t("Las facturas que trajo se conservan, pero ya no suman comisión."), t("Eliminar")):
             self.controller.eliminar_canal(self.tabla.elegida())
             self.actualizar()

@@ -6,6 +6,7 @@ from pathlib import Path
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication
 
+from app import idiomas
 from app.Database.db_manager import DBManager
 from app.logic.controller import Controller
 from app.logic.demo import crear_demo
@@ -27,8 +28,10 @@ def main():
     QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps)
     app = QApplication(sys.argv)
     styles.aplicar(app)
+    datos = ruta_de_datos()
+    idiomas.recordar_en(Path(datos).parent)
     demo = "--demo" in sys.argv
-    ventana = MainWindow(crear_demo() if demo else Controller(DBManager(ruta_de_datos())), demo)
+    ventana = MainWindow(crear_demo() if demo else Controller(DBManager(datos)), demo)
     ventana.show()
     sys.exit(app.exec_())
 
