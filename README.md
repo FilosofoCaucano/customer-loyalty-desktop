@@ -1,3 +1,5 @@
+![Cover: a low-poly model of the project](docs/cover.jpg)
+
 # Customer Loyalty Desktop
 
 [![tests](https://github.com/FilosofoCaucano/customer-loyalty-desktop/actions/workflows/tests.yml/badge.svg)](https://github.com/FilosofoCaucano/customer-loyalty-desktop/actions/workflows/tests.yml)
