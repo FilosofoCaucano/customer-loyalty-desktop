@@ -1,7 +1,6 @@
 """Los colores, las letras y la hoja de estilos de toda la aplicación."""
 from pathlib import Path
 
-from PyQt5.QtCore import QLocale
 from PyQt5.QtGui import QFont, QFontDatabase, QIcon
 
 RECURSOS = Path(__file__).resolve().parent.parent / "recursos"
@@ -52,6 +51,9 @@ QPushButton[papel="atajo"]:hover, QPushButton[papel="atajo"]:focus {{ text-decor
 QPushButton[papel="menu"] {{ background: transparent; border: none; border-left: 6px solid transparent; color: white; padding: 12px 16px; text-align: left; font-size: 17px; }}
 QPushButton[papel="menu"]:hover, QPushButton[papel="menu"]:focus {{ background: rgba(255, 255, 255, 38); }}
 QPushButton[papel="menu"]:checked {{ background: {HUESO}; color: {TINTA}; border-left-color: {ORO}; }}
+QPushButton[papel="idioma"] {{ background: {NOCHE}; border: none; color: white; padding: 8px 0; }}
+QPushButton[papel="idioma"]:hover, QPushButton[papel="idioma"]:focus {{ background: {CIELO}; }}
+QPushButton[papel="idioma"]:checked {{ background: {HUESO}; color: {TINTA}; }}
 QPushButton[papel="ejemplo"] {{ background: transparent; border: 2px solid rgba(255, 255, 255, 150); color: white; padding: 8px; }}
 QPushButton[papel="ejemplo"]:hover, QPushButton[papel="ejemplo"]:focus {{ background: rgba(255, 255, 255, 38); }}
 
@@ -69,10 +71,9 @@ QCalendarWidget QToolButton {{ background: {CARTA}; padding: 6px; }}
 
 
 def aplicar(app):
-    """Deja la aplicación con sus letras, su ícono y sus fechas en español."""
+    """Deja la aplicación con sus letras y su ícono."""
     for letra in (RECURSOS / "letras").glob("*.ttf"):
         QFontDatabase.addApplicationFont(str(letra))
-    QLocale.setDefault(QLocale(QLocale.Spanish, QLocale.Colombia))
     app.setStyle("Fusion")
     app.setWindowIcon(QIcon(str(RECURSOS / "icono.ico")))
     app.setStyleSheet(HOJA)

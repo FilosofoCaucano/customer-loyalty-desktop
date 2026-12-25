@@ -1,5 +1,6 @@
 from PyQt5.QtWidgets import QHBoxLayout, QLineEdit, QVBoxLayout, QWidget
 
+from app.idiomas import t
 from app.ui.canal_dialogs import ClienteDialog
 from app.ui.components import Sellos, Tabla, boton, confirmar, fecha_corta, pesos, rotulo
 
@@ -10,18 +11,18 @@ class GestionClientes(QWidget):
     def __init__(self, controller):
         super().__init__()
         self.controller = controller
-        self.buscar = QLineEdit(placeholderText="Buscar por nombre o código")
+        self.buscar = QLineEdit(placeholderText=t("Buscar por nombre o código"))
         self.buscar.setClearButtonEnabled(True)
         self.tabla = Tabla([
             ("Cliente", None), ("Código", None), ("Tarjeta", str), ("Visitas", int), ("Última visita", fecha_corta), ("Total", pesos),
         ])
         self.tabla.setItemDelegateForColumn(2, Sellos(self.tabla))
-        self.btn_editar = boton("Editar", self.editar_cliente)
-        self.btn_eliminar = boton("Eliminar", self.eliminar_cliente)
+        self.btn_editar = boton(t("Editar"), self.editar_cliente)
+        self.btn_eliminar = boton(t("Eliminar"), self.eliminar_cliente)
 
         arriba = QHBoxLayout()
-        arriba.addWidget(rotulo("Clientes", "titulo"), 1)
-        arriba.addWidget(boton("Agregar cliente", self.agregar_cliente, "principal"))
+        arriba.addWidget(rotulo(t("Clientes"), "titulo"), 1)
+        arriba.addWidget(boton(t("Agregar cliente"), self.agregar_cliente, "principal"))
         pie = QHBoxLayout()
         self.resumen = rotulo("", "nota")
         pie.addWidget(self.resumen, 1)
@@ -53,8 +54,10 @@ class GestionClientes(QWidget):
             if buscado in f"{nombre} {codigo}".lower()
         ]
         self.tabla.llenar(clientes)
-        cuantos = "1 cliente" if len(clientes) == 1 else f"{len(clientes)} clientes"
-        self.resumen.setText(cuantos if clientes else "Ningún cliente coincide." if buscado else "Aún no hay clientes. Se crean solos al registrar una placa nueva.")
+        if clientes:
+            self.resumen.setText(t("1 cliente") if len(clientes) == 1 else t("{n} clientes", n=len(clientes)))
+        else:
+            self.resumen.setText(t("Ningún cliente coincide.") if buscado else t("Aún no hay clientes. Se crean solos al registrar una placa nueva."))
         self._activar_botones()
 
     def agregar_cliente(self):
@@ -75,6 +78,6 @@ class GestionClientes(QWidget):
     def eliminar_cliente(self):
         """Elimina el cliente elegido."""
         nombre = self.tabla.item(self.tabla.currentRow(), 0).text()
-        if confirmar(self, f"¿Eliminar a {nombre}?", "Sus facturas se conservan, pero pierde su tarjeta.", "Eliminar"):
+        if confirmar(self, t("¿Eliminar a {nombre}?", nombre=nombre), t("Sus facturas se conservan, pero pierde su tarjeta."), t("Eliminar")):
             self.controller.eliminar_cliente(self.tabla.elegida())
             self.actualizar()

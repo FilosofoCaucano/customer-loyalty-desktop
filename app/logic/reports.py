@@ -5,6 +5,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from app.idiomas import t
+
 PESOS = '"$" #,##0'
 FECHA = "dd/mm/yyyy"
 ENCABEZADO = PatternFill("solid", start_color="1747D6")
@@ -13,7 +15,7 @@ ENCABEZADO = PatternFill("solid", start_color="1747D6")
 def guardar_informe(ruta, controller, fecha_inicio, fecha_fin):
     """Guarda las facturas entre dos fechas, los clientes y las comisiones, cada cosa en su hoja."""
     consumos = [
-        (_fecha(fecha), placa, cliente, canal, *montos)
+        (_fecha(fecha), placa, _alguien(cliente), _alguien(canal), *montos)
         for _, placa, cliente, canal, *montos, fecha in controller.obtener_informe(fecha_inicio, fecha_fin)
     ]
     clientes = [
@@ -41,8 +43,14 @@ def _fecha(texto):
     return date.fromisoformat(texto) if texto else None
 
 
+def _alguien(nombre):
+    """Lo que sale cuando la factura no tiene cliente o canal también se traduce."""
+    return t(nombre) if nombre in ("Sin Cliente", "Sin Canal") else nombre
+
+
 def _hoja(libro, nombre, filas, columnas, sumar):
-    hoja = libro.create_sheet(nombre)
+    hoja = libro.create_sheet(t(nombre))
+    columnas = [(t(titulo), formato) for titulo, formato in columnas]
     hoja.append([titulo for titulo, _ in columnas])
     for fila in filas:
         hoja.append(fila)
