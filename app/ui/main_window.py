@@ -1,68 +1,78 @@
-from PyQt5.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QPushButton, QLabel, QSpacerItem, QSizePolicy
-)
-from PyQt5.QtGui import QIcon, QFont
-from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QButtonGroup, QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
+
+from app.logic.demo import crear_demo
+from app.ui.components import Barra, boton, rotulo
+from app.ui.consulta_consumos import ConsultaConsumos
+from app.ui.generar_informes import GenerarInformes
 from app.ui.gestion_canales import GestionCanales
+from app.ui.gestion_clientes import GestionClientes
+from app.ui.registro_consumos import RegistroConsumos
+
+PAGINAS = (
+    ("Registrar", RegistroConsumos),
+    ("Consumos", ConsultaConsumos),
+    ("Clientes", GestionClientes),
+    ("Canales", GestionCanales),
+    ("Informes", GenerarInformes),
+)
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, controller):
+    """Una sola ventana: el menú a la izquierda y la página elegida a la derecha."""
+
+    def __init__(self, controller, demo=False):
         super().__init__()
         self.controller = controller
-        self.setWindowTitle("Gestión de Fidelización de Clientes")
-        self.setGeometry(200, 200, 600, 400)  # Tamaño y posición inicial de la ventana
-        self.setWindowIcon(QIcon("recursos/logo.ico"))  # Ícono de la aplicación
+        self.demo = demo
+        self.setWindowTitle("Clientes fieles" + (" (datos de ejemplo)" if demo else ""))
+        self.resize(1280, 720)
+        self.setMinimumSize(1160, 660)
 
-        # Widget Central
-        central_widget = QWidget()
-        self.setCentralWidget(central_widget)
+        barra = Barra()
+        menu = QVBoxLayout(barra)
+        menu.setContentsMargins(0, 24, 0, 14)
+        menu.setSpacing(4)
+        marca = rotulo('<p style="line-height: 80%">Clientes<br>fieles</p>', "titulo")
+        marca.setIndent(0)
+        marca.setStyleSheet("color: white; padding: 0 20px 16px 22px;")
+        menu.addWidget(marca)
+        self.paginas = QStackedWidget()
+        self.botones = QButtonGroup(self)
+        for numero, (nombre, Pagina) in enumerate(PAGINAS):
+            pieza = boton(nombre, lambda numero=numero: self.abrir(numero), "menu")
+            pieza.setCheckable(True)
+            self.botones.addButton(pieza, numero)
+            menu.addWidget(pieza)
+            self.paginas.addWidget(Pagina(controller))
+        menu.addStretch()
+        self.btn_ejemplo = boton("Ver con datos de ejemplo", self.abrir_demo, "ejemplo")
+        pie = QHBoxLayout()
+        pie.setContentsMargins(14, 0, 14, 0)
+        pie.addWidget(self.btn_ejemplo)
+        menu.addLayout(pie)
 
-        # Layout principal (vertical)
-        layout = QVBoxLayout()
-        layout.setAlignment(Qt.AlignCenter)
+        centro = QWidget()
+        fila = QHBoxLayout(centro)
+        fila.setContentsMargins(0, 0, 0, 0)
+        fila.setSpacing(0)
+        fila.addWidget(barra)
+        fila.addWidget(self.paginas, 1)
+        self.setCentralWidget(centro)
+        self.paginas.widget(0).guardado.connect(self._mostrar_ejemplo)
+        self._mostrar_ejemplo()
+        self.abrir(0)
 
-        # Etiqueta de bienvenida
-        title_label = QLabel("Sistema de Gestión de Clientes")
-        title_label.setFont(QFont("Arial", 18, QFont.Bold))
-        title_label.setAlignment(Qt.AlignCenter)
-        layout.addWidget(title_label)
+    def abrir(self, numero):
+        """Muestra una página con los datos del momento."""
+        self.botones.button(numero).setChecked(True)
+        self.paginas.widget(numero).actualizar()
+        self.paginas.setCurrentIndex(numero)
 
-        # Espaciador
-        layout.addItem(QSpacerItem(20, 20, QSizePolicy.Minimum, QSizePolicy.Expanding))
+    def _mostrar_ejemplo(self):
+        """Los datos de ejemplo se ofrecen mientras no haya facturas."""
+        self.btn_ejemplo.setVisible(not self.demo and self.controller.contar_consumos() == 0)
 
-        # Botones de navegación
-        self.btn_gestion_canales = QPushButton("Gestión de Canales")
-        self.btn_gestion_canales.setFont(QFont("Arial", 12))
-        self.btn_gestion_canales.clicked.connect(self.controller.abrir_gestion_canales)
-        layout.addWidget(self.btn_gestion_canales)
-
-        self.btn_gestion_clientes = QPushButton("Gestión de Clientes")
-        self.btn_gestion_clientes.setFont(QFont("Arial", 12))
-        self.btn_gestion_clientes.clicked.connect(self.controller.abrir_gestion_clientes)
-        layout.addWidget(self.btn_gestion_clientes)
-
-        self.btn_registro_consumos = QPushButton("Registro de Consumos")
-        self.btn_registro_consumos.setFont(QFont("Arial", 12))
-        self.btn_registro_consumos.clicked.connect(self.controller.abrir_registro_consumos)
-        layout.addWidget(self.btn_registro_consumos)
-
-        self.btn_consulta_consumos = QPushButton("Consulta de Consumos")
-        self.btn_consulta_consumos.setFont(QFont("Arial", 12))
-        self.btn_consulta_consumos.clicked.connect(self.controller.abrir_consulta_consumos)
-        layout.addWidget(self.btn_consulta_consumos)
-
-        self.btn_generar_informes = QPushButton("Generar Informes")
-        self.btn_generar_informes.setFont(QFont("Arial", 12))
-        self.btn_generar_informes.clicked.connect(self.controller.abrir_generar_informes)
-        layout.addWidget(self.btn_generar_informes)
-
-        # Espaciador inferior
-        layout.addItem(QSpacerItem(20, 20, QSizePolicy.Minimum, QSizePolicy.Expanding))
-
-        # Establecer el layout al widget central
-        central_widget.setLayout(layout)
-
-def abrir_gestion_canales(self):
-    self.gestion_canales = GestionCanales(self.controller)
-    self.gestion_canales.show()
+    def abrir_demo(self):
+        """Abre otra ventana con datos inventados. No toca los datos reales."""
+        self.ventana_demo = MainWindow(crear_demo(), demo=True)
+        self.ventana_demo.show()
